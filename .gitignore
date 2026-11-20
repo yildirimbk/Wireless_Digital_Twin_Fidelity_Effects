@@ -1,0 +1,5 @@
+data/
+manuscript1_outputs/
+manuscript2_outputs/
+__pycache__/
+*.pyc
