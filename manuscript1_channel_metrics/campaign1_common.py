@@ -152,13 +152,14 @@ def _blend(c, a=0.85):
     return (1 - a * (1 - r), 1 - a * (1 - g), 1 - a * (1 - b))
 
 
-def strip_figure(per_link, col, ylabel, bands, path, panel=2.6):
+def strip_figure(per_link, col, ylabel, bands, path, panel=2.6, ylim=None, ystep=None):
     """Per-link values (jittered points) and the mean per scenario.
-    One row per band, one column per region. Saves path.png and path.eps."""
+    One row per band, one column per region. Saves path.png and path.eps.
+    ylim / ystep fix the y-axis range and tick step (default: automatic)."""
     import numpy as np
     import matplotlib.pyplot as plt
     import matplotlib.patches as mpatches
-    from matplotlib.ticker import MaxNLocator
+    from matplotlib.ticker import MaxNLocator, MultipleLocator
 
     rng = np.random.default_rng(0)
     x = np.arange(1, len(CONDITIONS) + 1)
@@ -177,9 +178,10 @@ def strip_figure(per_link, col, ylabel, bands, path, panel=2.6):
                         mfc=_blend(SCEN_COLOR[c]), mec="none", zorder=2)
             ax.plot(x, mus, color="k", marker="o", ms=3.8, lw=2.0, zorder=5)
             top = cell[col].max()
-            ax.set_ylim(0, top * 1.02 if np.isfinite(top) and top > 0 else 1)
+            ax.set_ylim(*(ylim or (0, top * 1.02 if np.isfinite(top) and top > 0 else 1)))
             ax.set_xlim(0.4, len(CONDITIONS) + 0.6)
-            ax.yaxis.set_major_locator(MaxNLocator(nbins=8, steps=[1, 2, 5, 10]))
+            ax.yaxis.set_major_locator(MultipleLocator(ystep) if ystep else
+                                       MaxNLocator(nbins=8, steps=[1, 2, 5, 10]))
             ax.set_xticks(x)
             ax.set_xticklabels([SCEN_TEX[c] for c in CONDITIONS], fontsize=7)
             ax.tick_params(axis="y", labelsize=7)
