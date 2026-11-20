@@ -162,6 +162,7 @@ def main():
     df = pd.concat([r[0] for r in results], ignore_index=True)
     diag = pd.DataFrame([r[1] for r in results])
     d = cc.out_dir(args.out_root, NAME)
+    df.to_csv(f"{d}/crt_per_link_seed.csv", index=False)
 
     per_link = (df.groupby(["region", "band", "condition", "link"])[["CRT", "T_CRT", "mismatch"]]
                 .mean().reset_index())
