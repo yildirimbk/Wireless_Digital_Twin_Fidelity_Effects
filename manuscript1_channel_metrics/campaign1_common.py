@@ -74,3 +74,62 @@ def out_dir(out_root, name):
     d = os.path.join(out_root, name)
     os.makedirs(d, exist_ok=True)
     return d
+
+
+# ------------------------------------------------------------------------------
+# Tables (booktabs-style PNG of a region x [band x scenario] table)
+# ------------------------------------------------------------------------------
+BAND_PAIRS = [("3p5GHz", "13GHz"), ("28GHz", "60GHz")]
+ROW_TEX = {"Loc1": r"$\mathrm{R_1}$ (Open LoS)", "Loc2": r"$\mathrm{R_2}$ (Foliage)",
+           "Loc3": r"$\mathrm{R_3}$ (NLoS)", "MapWide": "Map-wide"}
+
+
+def render_table_png(cells, path, band_pairs=BAND_PAIRS, width=13.0):
+    """cells[(region, band, cond)] = text (mathtext allowed). One block per band pair."""
+    import matplotlib
+    import matplotlib.pyplot as plt
+
+    def block(ax, b1, b2):
+        ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
+        wl, wc = 0.13, (1.0 - 0.13) / 12
+        xc = [wl + wc * (k + 0.5) for k in range(12)]
+        h = 1.0 / (2 + len(REGIONS) + 0.6)
+        y = lambda i: 1.0 - h * (i + 0.8)
+        rule = lambda yy, xa=0.0, xb=1.0, lw=0.8: ax.plot([xa, xb], [yy, yy], color="k",
+                                                          lw=lw, clip_on=False)
+        rule(1.0 - h * 0.25, lw=1.2)
+        for k, b in enumerate((b1, b2)):
+            ax.text(wl + wc * (6 * k + 3), y(0), BAND_LABEL[b], ha="center", va="center")
+            rule(y(0) - h * 0.45, wl + wc * 6 * k + 0.01, wl + wc * 6 * (k + 1) - 0.01, 0.6)
+        ax.text(0, y(1), "Region", ha="left", va="center")
+        for k in range(12):
+            ax.text(xc[k], y(1), rf"$\mathrm{{S_{k % 6 + 1}}}$", ha="center", va="center")
+        rule(y(1) - h * 0.5)
+        for i, r in enumerate(REGIONS):
+            yi = y(2 + i) - (h * 0.25 if r == "MapWide" else 0)
+            if r == "MapWide":
+                rule(yi + h * 0.5)
+            ax.text(0, yi, ROW_TEX[r], ha="left", va="center")
+            for k, (b, c) in enumerate([(b, c) for b in (b1, b2) for c in CONDITIONS]):
+                ax.text(xc[k], yi, cells[(r, b, c)], ha="center", va="center")
+        rule(y(1 + len(REGIONS)) - h * 0.75, lw=1.2)
+
+    with matplotlib.rc_context({"font.family": "serif", "mathtext.fontset": "stix",
+                                "font.serif": ["STIXGeneral", "DejaVu Serif"], "font.size": 8}):
+        fig, axes = plt.subplots(len(band_pairs), 1, figsize=(width, 1.8 * len(band_pairs)),
+                                 squeeze=False)
+        for ax, (b1, b2) in zip(axes[:, 0], band_pairs):
+            block(ax, b1, b2)
+        fig.subplots_adjust(left=0.01, right=0.99, top=0.97, bottom=0.03, hspace=0.25)
+        fig.savefig(path, dpi=300, bbox_inches="tight")
+        plt.close(fig)
+
+
+def cohens_d(xa, xb):
+    """(mean_b - mean_a) / pooled standard deviation."""
+    import numpy as np
+    na, nb = len(xa), len(xb)
+    if na < 2 or nb < 2:
+        return float("nan")
+    s = np.sqrt(((na - 1) * np.var(xa, ddof=1) + (nb - 1) * np.var(xb, ddof=1)) / (na + nb - 2))
+    return float((np.mean(xb) - np.mean(xa)) / s) if s > 0 else float("nan")
