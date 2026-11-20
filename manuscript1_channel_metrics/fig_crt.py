@@ -165,12 +165,14 @@ def main():
     df.to_csv(f"{d}/crt_per_link_seed.csv", index=False)
 
     per_link = (df.groupby(["region", "band", "condition", "link"])[["CRT", "T_CRT", "mismatch"]]
-                .mean().reset_index())
+                .agg({"CRT": "mean", "T_CRT": "mean", "mismatch": "max"}).reset_index())
     grp = per_link.groupby(["region", "band", "condition"])
     stats = grp.agg(CRT_mean=("CRT", "mean"), CRT_median=("CRT", "median"), CRT_n=("CRT", "count"),
                     T_CRT_mean=("T_CRT", "mean"), T_CRT_median=("T_CRT", "median"),
-                    T_CRT_n=("T_CRT", "count"), mismatch_share=("mismatch", "mean")).reset_index()
-    clean = per_link[per_link.mismatch == 0].groupby(["region", "band", "condition"])["T_CRT"].mean()
+                    T_CRT_n=("T_CRT", "count"),
+                    links_with_mismatch=("mismatch", "mean")).reset_index()
+    clean = (df[df.mismatch == 0].groupby(["region", "band", "condition", "link"])["T_CRT"].mean()
+             .groupby(["region", "band", "condition"]).mean())
     stats = stats.merge(clean.rename("T_CRT_mean_no_mismatch").reset_index(),
                         on=["region", "band", "condition"], how="left")
     stats.to_csv(f"{d}/crt_stats.csv", index=False)
