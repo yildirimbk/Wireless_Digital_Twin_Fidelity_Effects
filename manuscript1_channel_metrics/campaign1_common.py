@@ -133,3 +133,102 @@ def cohens_d(xa, xb):
         return float("nan")
     s = np.sqrt(((na - 1) * np.var(xa, ddof=1) + (nb - 1) * np.var(xb, ddof=1)) / (na + nb - 2))
     return float((np.mean(xb) - np.mean(xa)) / s) if s > 0 else float("nan")
+
+
+# ------------------------------------------------------------------------------
+# Per-link strip plot and fidelity-step statistics (shared by the metric scripts)
+# ------------------------------------------------------------------------------
+SET2 = ["#66C2A5", "#FC8D62", "#8DA0CB", "#E78AC3", "#A6D854", "#E5C494"]
+SCEN_COLOR = dict(zip(CONDITIONS, SET2))
+
+STEPS = {"S1->S2": ("C1", "C2"), "S3->S4": ("C3", "C4"), "S5->S6": ("C5", "C6"),
+         "S1->S3": ("C1", "C3"), "S3->S5": ("C3", "C5"), "S4->S6": ("C4", "C6"),
+         "S1->S6": ("C1", "C6")}
+
+
+def _blend(c, a=0.85):
+    import matplotlib.colors as mc
+    r, g, b = mc.to_rgb(c)
+    return (1 - a * (1 - r), 1 - a * (1 - g), 1 - a * (1 - b))
+
+
+def strip_figure(per_link, col, ylabel, bands, path, panel=2.6):
+    """Per-link values (jittered points) and the mean per scenario.
+    One row per band, one column per region. Saves path.png and path.eps."""
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import matplotlib.patches as mpatches
+    from matplotlib.ticker import MaxNLocator
+
+    rng = np.random.default_rng(0)
+    x = np.arange(1, len(CONDITIONS) + 1)
+    fig, axes = plt.subplots(len(bands), len(REGIONS),
+                             figsize=(panel * len(REGIONS), panel * len(bands)),
+                             sharex=True, squeeze=False)
+    for i, band in enumerate(bands):
+        for j, region in enumerate(REGIONS):
+            ax = axes[i, j]
+            cell = per_link[(per_link.region == region) & (per_link.band == band)]
+            mus = []
+            for xi, c in zip(x, CONDITIONS):
+                v = cell.loc[cell.condition == c, col].dropna().to_numpy()
+                mus.append(v.mean() if len(v) else np.nan)
+                ax.plot(xi + rng.uniform(-0.2, 0.2, len(v)), v, "o", ms=1.8,
+                        mfc=_blend(SCEN_COLOR[c]), mec="none", zorder=2)
+            ax.plot(x, mus, color="k", marker="o", ms=3.8, lw=2.0, zorder=5)
+            top = cell[col].max()
+            ax.set_ylim(0, top * 1.02 if np.isfinite(top) and top > 0 else 1)
+            ax.set_xlim(0.4, len(CONDITIONS) + 0.6)
+            ax.yaxis.set_major_locator(MaxNLocator(nbins=8, steps=[1, 2, 5, 10]))
+            ax.set_xticks(x)
+            ax.set_xticklabels([SCEN_TEX[c] for c in CONDITIONS], fontsize=7)
+            ax.tick_params(axis="y", labelsize=7)
+            ax.grid(axis="y", color="0.85", linestyle="--", linewidth=0.6)
+            ax.set_axisbelow(True)
+            ax.set_box_aspect(1)
+            for s in ("top", "right"):
+                ax.spines[s].set_visible(False)
+            if j == 0:
+                ax.set_ylabel(f"{BAND_LABEL[band]}\n{ylabel}", fontsize=8)
+            if i == 0:
+                ax.set_title(REGION_TEX[region], fontsize=9)
+            if i == len(bands) - 1:
+                ax.set_xlabel("Scenario", fontsize=8)
+    handles = [mpatches.Patch(color=_blend(SCEN_COLOR[c]), label=SCEN_TEX[c]) for c in CONDITIONS]
+    handles.append(plt.Line2D([0], [0], color="k", marker="o", ms=3.8, lw=2.0, label="Mean"))
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles),
+               bbox_to_anchor=(0.5, -0.015), fontsize=8, frameon=False)
+    plt.tight_layout(rect=[0, 0.03, 1, 1])
+    for ext in ("png", "eps"):
+        fig.savefig(f"{path}.{ext}", format=ext, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def cell_stats(per_link, metrics):
+    """Mean, median, quartiles, 95th percentile, and n per region/band/scenario."""
+    import pandas as pd
+    grp = per_link.groupby(["region", "band", "condition"])
+    out = []
+    for m in metrics:
+        s = grp[m].agg(mean="mean", median="median", q25=lambda v: v.quantile(.25),
+                       q75=lambda v: v.quantile(.75), p95=lambda v: v.quantile(.95), n="count")
+        out.append(s.reset_index().assign(metric=m))
+    return pd.concat(out, ignore_index=True)
+
+
+def step_table(per_link, metrics):
+    """Per fidelity step: cell means and % change (all links where the metric is
+    defined), and Cohen's d (links where it is defined in both scenarios)."""
+    import pandas as pd
+    rows = []
+    for (region, band), g in per_link.groupby(["region", "band"]):
+        for m in metrics:
+            w = g.pivot(index="link", columns="condition", values=m)
+            mu = g.groupby("condition")[m].mean()
+            for step, (a, b) in STEPS.items():
+                ww = w[[a, b]].dropna()
+                rows.append(dict(region=region, band=band, metric=m, step=step,
+                                 mean_a=mu[a], mean_b=mu[b],
+                                 change_pct=100 * (mu[b] - mu[a]) / abs(mu[a]),
+                                 d=cohens_d(ww[a].values, ww[b].values), n_d=len(ww)))
+    return pd.DataFrame(rows)
