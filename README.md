@@ -179,11 +179,11 @@ of every link, scenario, band, and seed (see `campaign1_README.txt` in the
 Zenodo record for the field definitions).
 
 ---
-
+<!--
 ## Manuscript 2: downstream tasks (Campaign 2)
 
 To be added.
-
+-->
 ---
 
 ## License
