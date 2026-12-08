@@ -5,8 +5,9 @@ geometric and material fidelity of a ray-tracing wireless digital twin (DT)
 affects the radio channel and downstream wireless tasks.
 
 - **Manuscript 1** (channel metrics, Campaign 1): *Disentangling Material and Geometric Fidelity in Ray-Tracing-Based Wireless Digital Twins*
+<!--
 - **Manuscript 2** (downstream tasks, Campaign 2): *[title, to be added]*
-
+-->
 The ray-traced data are archived on Zenodo. This repository contains the code
 that computes every metric, figure, and table of the manuscripts from these data.
 
@@ -29,9 +30,11 @@ Wireless_Digital_Twin_Fidelity_Effects/
 │   ├── fig_capacity.py
 │   ├── fig_doppler.py
 │   └── fig_crt.py
+<!--
 ├── manuscript2_downstream_tasks/    scripts for Manuscript 2 (to be added)
 ├── data/                            downloaded data go here (not tracked by git)
 └── manuscript1_outputs/             created by the scripts (not tracked by git)
+-->
 ```
 
 ---
@@ -178,8 +181,9 @@ are computed from the released path data, which contain the deduplicated paths
 of every link, scenario, band, and seed (see `campaign1_README.txt` in the
 Zenodo record for the field definitions).
 
----
 <!--
+---
+
 ## Manuscript 2: downstream tasks (Campaign 2)
 
 To be added.
