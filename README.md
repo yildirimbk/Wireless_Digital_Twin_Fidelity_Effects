@@ -30,11 +30,6 @@ Wireless_Digital_Twin_Fidelity_Effects/
 │   ├── fig_capacity.py
 │   ├── fig_doppler.py
 │   └── fig_crt.py
-<!--
-├── manuscript2_downstream_tasks/    scripts for Manuscript 2 (to be added)
-├── data/                            downloaded data go here (not tracked by git)
-└── manuscript1_outputs/             created by the scripts (not tracked by git)
--->
 ```
 
 ---
