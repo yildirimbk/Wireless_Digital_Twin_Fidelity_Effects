@@ -191,4 +191,17 @@ Code: MIT (see `LICENSE`). Data: CC BY 4.0 (Zenodo record).
 
 ## Citation
 
-*[to be added after publication]*
+Please cite the following source:
+```python
+
+  @misc{yildirim2026disentanglingmaterialgeometricfidelity,
+      title={Disentangling Material and Geometric Fidelity in Ray-Tracing-Based Wireless Digital Twins}, 
+      author={Bumin K. Yildirim and Asmaa Abdallah and Abdulkadir Celik and Ahmed M. Eltawil},
+      year={2026},
+      eprint={2612.09180},
+      archivePrefix={arXiv},
+      primaryClass={cs.NI},
+      url={https://arxiv.org/abs/2612.09180}, 
+}
+
+```
